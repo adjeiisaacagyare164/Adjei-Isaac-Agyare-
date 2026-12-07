@@ -36,7 +36,7 @@ function initPortfolio() {
       var nextTheme = theme === 'dark' ? 'light' : 'dark';
       toggle.setAttribute('aria-label', 'Switch to ' + nextTheme + ' mode');
       toggle.setAttribute('title', 'Switch to ' + nextTheme + ' mode');
-      icon.textContent = nextTheme === 'light' ? '☼' : '☾';
+      icon.textContent = '';
     }
 
     updateToggle(currentTheme());
