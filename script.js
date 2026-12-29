@@ -7,6 +7,60 @@ if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
 }
 
 function initPortfolio() {
+  // Keep the full navigation available in a compact menu on smaller screens.
+  (function () {
+    var root = document.documentElement;
+    var nav = document.querySelector('nav');
+    var menuToggle = document.querySelector('.nav-menu-toggle');
+    var links = document.querySelector('.nav-links');
+    if (!nav || !menuToggle || !links) return;
+
+    var mobileNav = window.matchMedia('(max-width: 760px)');
+    root.classList.add('nav-enhanced');
+    menuToggle.hidden = false;
+
+    function setMenuOpen(isOpen, returnFocus) {
+      menuToggle.setAttribute('aria-expanded', String(isOpen));
+      menuToggle.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+      menuToggle.setAttribute('title', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+      links.classList.toggle('is-open', isOpen);
+      if (returnFocus) menuToggle.focus();
+    }
+
+    menuToggle.addEventListener('click', function () {
+      setMenuOpen(menuToggle.getAttribute('aria-expanded') !== 'true');
+    });
+
+    links.addEventListener('click', function (event) {
+      if (mobileNav.matches && event.target.closest('a')) {
+        setMenuOpen(false);
+      }
+    });
+
+    document.addEventListener('click', function (event) {
+      if (mobileNav.matches && !nav.contains(event.target) &&
+          menuToggle.getAttribute('aria-expanded') === 'true') {
+        setMenuOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && menuToggle.getAttribute('aria-expanded') === 'true') {
+        setMenuOpen(false, true);
+      }
+    });
+
+    function handleViewportChange(event) {
+      if (!event.matches) setMenuOpen(false);
+    }
+
+    if (mobileNav.addEventListener) {
+      mobileNav.addEventListener('change', handleViewportChange);
+    } else if (mobileNav.addListener) {
+      mobileNav.addListener(handleViewportChange);
+    }
+  })();
+
   // Use the saved preference when available; otherwise CSS follows the system theme.
   (function () {
     var root = document.documentElement;
@@ -60,11 +114,11 @@ function initPortfolio() {
     if (!carousel) return;
 
     var slides = Array.prototype.slice.call(carousel.querySelectorAll('.project-slide'));
-    var dots = Array.prototype.slice.call(carousel.querySelectorAll('.carousel-dot'));
+    var projectButtons = Array.prototype.slice.call(carousel.querySelectorAll('.carousel-project-button'));
     var status = carousel.querySelector('.carousel-status');
     var previous = carousel.querySelector('.carousel-previous');
     var next = carousel.querySelector('.carousel-next');
-    if (!slides.length || slides.length !== dots.length || !status || !previous || !next) return;
+    if (!slides.length || slides.length !== projectButtons.length || !status || !previous || !next) return;
 
     var activeIndex = slides.findIndex(function (slide) {
       return !slide.hidden;
@@ -78,10 +132,24 @@ function initPortfolio() {
       slides.forEach(function (slide, slideIndex) {
         slide.hidden = slideIndex !== activeIndex;
         slide.setAttribute('aria-label', (slideIndex + 1) + ' of ' + slides.length);
-        dots[slideIndex].setAttribute('aria-current', slideIndex === activeIndex ? 'true' : 'false');
+        projectButtons[slideIndex].setAttribute('aria-current', slideIndex === activeIndex ? 'true' : 'false');
       });
 
       status.textContent = 'Project ' + (activeIndex + 1) + ' of ' + slides.length;
+
+      var selectedButton = projectButtons[activeIndex];
+      var selector = carousel.querySelector('.carousel-projects');
+      if (selector) {
+        var buttonRect = selectedButton.getBoundingClientRect();
+        var selectorRect = selector.getBoundingClientRect();
+        var targetScrollLeft = selector.scrollLeft + buttonRect.left - selectorRect.left -
+          (selector.clientWidth - buttonRect.width) / 2;
+        var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        selector.scrollTo({
+          left: Math.max(0, targetScrollLeft),
+          behavior: reducedMotion ? 'auto' : 'smooth'
+        });
+      }
     }
 
     previous.addEventListener('click', function () {
@@ -92,8 +160,8 @@ function initPortfolio() {
       showSlide(activeIndex + 1);
     });
 
-    dots.forEach(function (dot, index) {
-      dot.addEventListener('click', function () {
+    projectButtons.forEach(function (button, index) {
+      button.addEventListener('click', function () {
         showSlide(index);
       });
     });
